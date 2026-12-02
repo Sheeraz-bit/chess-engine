@@ -212,6 +212,16 @@ public class MoveGenerator {
             }
         }
 
+        // Remove castling moves from normal king moves
+        int rights = board.getCastlingRights();
+        if (color == Color.WHITE && square == 4) {
+            if ((rights & 1) != 0) moves &= ~(1L << 6); // Remove g1
+            if ((rights & 2) != 0) moves &= ~(1L << 2); // Remove c1
+        } else if (color == Color.BLACK && square == 60) {
+            if ((rights & 4) != 0) moves &= ~(1L << 62); // Remove g8
+            if ((rights & 8) != 0) moves &= ~(1L << 58); // Remove c8
+        }
+
         return moves;
     }
 
@@ -227,5 +237,49 @@ public class MoveGenerator {
             case QUEEN -> generateQueenMoves(board, square, color);
             case KING -> generateKingMoves(board, square, color);
         };
+    }
+    // CASTLING
+    public static long generateCastlingMoves(Board board, Color color) {
+        int rights = board.getCastlingRights();
+        long moves = 0L;
+        
+        long allPieces = getAllPieces(board);
+        long empty = ~allPieces;
+        int rank = color == Color.WHITE ? 0 : 7;
+
+        // King-side (O-O)
+        boolean kingSideRight = color == Color.WHITE ? (rights & 1) != 0 : (rights & 4) != 0;
+        if (kingSideRight) {
+            int fSq = rank * 8 + 5;
+            int gSq = rank * 8 + 6;
+            int rookSq = rank * 8 + 7;
+            
+            // Squares between king and rook must be empty
+            if (((empty & (1L << fSq)) != 0) && ((empty & (1L << gSq)) != 0)) {
+                // Rook MUST exist
+                if (board.getPieceAt(rookSq) != null) {
+                    moves |= 1L << gSq;
+                }
+            }
+        }
+
+        // Queen-side (O-O-O)
+        boolean queenSideRight = color == Color.WHITE ? (rights & 2) != 0 : (rights & 8) != 0;
+        if (queenSideRight) {
+            int bSq = rank * 8 + 1;
+            int cSq = rank * 8 + 2;
+            int dSq = rank * 8 + 3;
+            int rookSq = rank * 8 + 0;
+            
+            if (((empty & (1L << bSq)) != 0) && 
+                ((empty & (1L << cSq)) != 0) && 
+                ((empty & (1L << dSq)) != 0)) {
+                // Rook MUST exist
+                if (board.getPieceAt(rookSq) != null) {
+                    moves |= 1L << cSq;
+                }
+            }
+        }
+        return moves;
     }
 }

@@ -49,15 +49,9 @@ public class MoveExecutor {
         // === SPECIAL: Castling (king moves 2 squares) ===
         if (type == PieceType.KING && Math.abs(to - from) == 2) {
             int rank = from / 8;
-            int rookFrom, rookTo;
-            if (to > from) { // king-side
-                rookFrom = rank * 8 + 7; // h-file
-                rookTo   = rank * 8 + 5; // f-file
-            } else {          // queen-side
-                rookFrom = rank * 8 + 0; // a-file
-                rookTo   = rank * 8 + 3; // d-file
-            }
-            // Move rook first, then king
+            int rookFrom = (to > from) ? (rank * 8 + 7) : (rank * 8 + 0);
+            int rookTo = (to > from) ? (rank * 8 + 5) : (rank * 8 + 3);
+            
             Object[] rook = board.getPieceAt(rookFrom);
             if (rook != null && rook[1] == PieceType.ROOK) {
                 board.movePiece(rookFrom, rookTo);
