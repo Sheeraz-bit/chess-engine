@@ -1,48 +1,43 @@
 package chess_backend.engine;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+
 import chess_backend.engine.board.Board;
 import chess_backend.engine.pieces.Color;
 
 public class Search {
 
-    public record SearchResult(Move bestMove, int score) {}
+    public record SearchResult(Move move, int score) {}
 
     /**
-     * Finds the best move for the current side to move.
+     * Returns the Top N best moves for the current side to move.
      */
-    public static SearchResult findBestMove(Board board, int depth) {
+    public static List<SearchResult> findTopMoves(Board board, int depth, int numMoves) {
         List<Move> legalMoves = LegalMoveGenerator.generateLegalMoves(board);
+        List<SearchResult> results = new ArrayList<>();
         
-        if (legalMoves.isEmpty()) {
-            // Checkmate or Stalemate
-            if (AttackDetector.isInCheck(board, board.getSideToMove())) {
-                return new SearchResult(null, -99999); // Checkmate (worst possible score)
-            }
-            return new SearchResult(null, 0); // Stalemate
-        }
+        if (legalMoves.isEmpty()) return results;
 
-        Move bestMove = null;
-        int bestScore = board.getSideToMove() == Color.WHITE ? -99999 : 99999;
+        boolean isWhite = board.getSideToMove() == Color.WHITE;
 
+        // Evaluate all root moves
         for (Move move : legalMoves) {
             Board nextBoard = MoveExecutor.execute(board, move);
-            // Recursive call (depth - 1)
-            int score = minimax(nextBoard, depth - 1, -100000, 100000, nextBoard.getSideToMove() == Color.WHITE);
-
-            if (board.getSideToMove() == Color.WHITE) {
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestMove = move;
-                }
-            } else {
-                if (score < bestScore) {
-                    bestScore = score;
-                    bestMove = move;
-                }
-            }
+            int score = minimax(nextBoard, depth - 1, -100000, 100000, !isWhite);
+            results.add(new SearchResult(move, score));
         }
-        return new SearchResult(bestMove, bestScore);
+
+        // Sort based on who is playing
+        if (isWhite) {
+            results.sort((a, b) -> Integer.compare(b.score(), a.score())); // Descending
+        } else {
+            results.sort((a, b) -> Integer.compare(a.score(), b.score())); // Ascending
+        }
+
+        // Return top N
+        return results.subList(0, Math.min(numMoves, results.size()));
     }
 
     private static int minimax(Board board, int depth, int alpha, int beta, boolean maximizingPlayer) {
@@ -54,11 +49,9 @@ public class Search {
         
         if (legalMoves.isEmpty()) {
             if (AttackDetector.isInCheck(board, board.getSideToMove())) {
-                // If it's the maximizing player's turn and they are mated, it's terrible.
-                // Add depth so the engine prefers faster mates.
                 return maximizingPlayer ? -99999 + (10 - depth) : 99999 - (10 - depth);
             }
-            return 0; // Stalemate
+            return 0; 
         }
 
         if (maximizingPlayer) {
@@ -68,7 +61,7 @@ public class Search {
                 int eval = minimax(nextBoard, depth - 1, alpha, beta, false);
                 maxEval = Math.max(maxEval, eval);
                 alpha = Math.max(alpha, eval);
-                if (beta <= alpha) break; // Alpha-Beta Pruning
+                if (beta <= alpha) break; 
             }
             return maxEval;
         } else {
@@ -78,7 +71,7 @@ public class Search {
                 int eval = minimax(nextBoard, depth - 1, alpha, beta, true);
                 minEval = Math.min(minEval, eval);
                 beta = Math.min(beta, eval);
-                if (beta <= alpha) break; // Alpha-Beta Pruning
+                if (beta <= alpha) break; 
             }
             return minEval;
         }
